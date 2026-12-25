@@ -70,6 +70,35 @@ jobs:
           grep -E '^keystore/release(_user)?=' export_presets.cfg
           grep -E '^gradle_build/(use_gradle_build|target_sdk|min_sdk)' export_presets.cfg
 
+      - name: Java 17 (install if the image lacks it)
+        run: |
+          if ! command -v javac >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq openjdk-17-jdk-headless
+          fi
+          javac -version
+
+      - name: Godot editor settings (Java + Android SDK paths)
+        run: |
+          JAVAC=$(command -v javac || true)
+          if [ -n "$JAVAC" ]; then JAVA_DIR=$(dirname "$(dirname "$(readlink -f "$JAVAC")")"); else JAVA_DIR=""; fi
+          echo "java sdk: $JAVA_DIR"
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.4.tres <<'TRES'
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "JAVA_DIR_PLACEHOLDER"
+          export/android/android_sdk_path = "ANDROID_HOME_PLACEHOLDER"
+          TRES
+          sed -i "s|JAVA_DIR_PLACEHOLDER|$JAVA_DIR|" ~/.config/godot/editor_settings-4.4.tres
+          sed -i "s|ANDROID_HOME_PLACEHOLDER|${ANDROID_HOME:-/usr/lib/android-sdk}|" ~/.config/godot/editor_settings-4.4.tres
+          cat ~/.config/godot/editor_settings-4.4.tres
+
+      - name: Android SDK 35 (platform + build-tools)
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" | tail -5
+
       - name: Export AAB (Play)
         run: |
           cd game
