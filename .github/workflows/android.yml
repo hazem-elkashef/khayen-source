@@ -1,0 +1,116 @@
+name: Android build (AAB + APK)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Export templates
+        run: |
+          mkdir -pv ~/.local/share/godot/export_templates
+          if [ -d /root/.local/share/godot/export_templates/4.4.stable ]; then
+            cp -rv /root/.local/share/godot/export_templates/4.4.stable ~/.local/share/godot/export_templates/4.4.stable
+          fi
+          ls ~/.local/share/godot/export_templates/4.4.stable | head
+
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('game/android/build/*.gradle', 'game/android/build/gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Check the build template is in the project (android/build, not android/)
+        run: |
+          cd game
+          test -f android/build/config.gradle || (echo "::error::android/build/config.gradle is missing - the build template must live at game/android/build/" && exit 1)
+          test -f android/build/build.gradle || (echo "::error::android/build/build.gradle is missing" && exit 1)
+          grep -nE 'compileSdk|targetSdk|minSdk' android/build/config.gradle
+          # Godot refuses to build a gradle template without this file.
+          printf '4.4.stable\n' > android/.build_version
+          touch android/build/.gdignore
+
+      - name: Import project (assets have no .import files in the repo)
+        run: |
+          cd game
+          godot --headless --path . --import || godot --headless --path . --editor --quit
+          ls .godot/imported | head -5
+
+      - name: Signing config from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || (echo "::error::KEYSTORE_BASE64 secret is missing" && exit 1)
+          test -n "$KEYSTORE_PASSWORD" || (echo "::error::KEYSTORE_PASSWORD secret is missing" && exit 1)
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/khayen-release.jks"
+          cd game
+          # targetSdk 35 everywhere: the preset value is what gradle actually uses
+          # (config.gradle reads -Pexport_version_target_sdk), and config.gradle agrees.
+          sed -i \
+            -e "s|^keystore/release=.*|keystore/release=\"$RUNNER_TEMP/khayen-release.jks\"|" \
+            -e "s|^keystore/release_user=.*|keystore/release_user=\"khayen\"|" \
+            -e "s|^keystore/release_password=.*|keystore/release_password=\"$KEYSTORE_PASSWORD\"|" \
+            -e "s|^gradle_build/use_gradle_build=.*|gradle_build/use_gradle_build=true|" \
+            -e "s|^gradle_build/target_sdk=.*|gradle_build/target_sdk=\"35\"|" \
+            -e "s|^gradle_build/min_sdk=.*|gradle_build/min_sdk=\"24\"|" \
+            export_presets.cfg
+          grep -E '^keystore/release(_user)?=' export_presets.cfg
+          grep -E '^gradle_build/(use_gradle_build|target_sdk|min_sdk)' export_presets.cfg
+
+      - name: Export AAB (Play)
+        run: |
+          cd game
+          sed -i 's|^gradle_build/export_format=.*|gradle_build/export_format=1|' export_presets.cfg
+          godot --headless --path . --export-release "Android APK" "$RUNNER_TEMP/khayen.aab"
+          ls -l "$RUNNER_TEMP/khayen.aab"
+
+      - name: Export APK (installable, same key and targetSdk 35)
+        run: |
+          cd game
+          sed -i 's|^gradle_build/export_format=.*|gradle_build/export_format=0|' export_presets.cfg
+          godot --headless --path . --export-release "Android APK" "$RUNNER_TEMP/khayen.apk"
+          ls -l "$RUNNER_TEMP/khayen.apk"
+
+      - name: Verify signature and SDK level
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER=$(ls "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          AAPT=$(ls "$SDK"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
+          test -n "$APKSIGNER" || (echo "::error::apksigner not found under $SDK" && exit 1)
+          "$APKSIGNER" verify --print-certs "$RUNNER_TEMP/khayen.apk" | head -5
+          if [ -n "$AAPT" ]; then
+            "$AAPT" dump badging "$RUNNER_TEMP/khayen.apk" | grep -E "^package|targetSdk|native-code"
+            "$AAPT" dump badging "$RUNNER_TEMP/khayen.apk" | grep -q "targetSdkVersion:'35'" || (echo "::error::APK is not targetSdk 35" && exit 1)
+          fi
+          sha256sum "$RUNNER_TEMP/khayen.apk" "$RUNNER_TEMP/khayen.aab" | tee "$RUNNER_TEMP/sha256.txt"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: khayen-build
+          path: |
+            ${{ runner.temp }}/khayen.apk
+            ${{ runner.temp }}/khayen.aab
+            ${{ runner.temp }}/sha256.txt
+
+      - name: Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ runner.temp }}/khayen.apk
+            ${{ runner.temp }}/khayen.aab
+            ${{ runner.temp }}/sha256.txt
