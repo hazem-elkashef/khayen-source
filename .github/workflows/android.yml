@@ -130,14 +130,18 @@ jobs:
           fi
           sha256sum "$RUNNER_TEMP/khayen.apk" "$RUNNER_TEMP/khayen.aab" | tee "$RUNNER_TEMP/sha256.txt"
 
+      - name: Collect outputs
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp "$RUNNER_TEMP/khayen.apk" "$RUNNER_TEMP/khayen.aab" "$RUNNER_TEMP/sha256.txt" "$GITHUB_WORKSPACE/out/"
+          ls -l "$GITHUB_WORKSPACE/out"
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: khayen-build
-          path: |
-            ${{ runner.temp }}/khayen.apk
-            ${{ runner.temp }}/khayen.aab
-            ${{ runner.temp }}/sha256.txt
+          path: out/
+          if-no-files-found: error
 
       - name: Release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
