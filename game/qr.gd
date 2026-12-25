@@ -64,7 +64,7 @@ func encode(text: String) -> Array:
 		return []
 	var size := 17 + 4 * ver
 	var nsym := 7 if ver == 1 else 10
-	var total := 26 if ver == 1 else 44
+	var total := 19 if ver == 1 else 34
 
 	# Bit stream: mode 0100, 8-bit length, data, terminator, pad to byte.
 	var bits: Array = []

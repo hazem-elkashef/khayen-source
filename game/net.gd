@@ -160,6 +160,20 @@ func diag()->Array:
 	out.append("آخر مشكلة: %s"%(last_err if last_err!="" else "مفيش"))
 	return out
 
+# The host lobby shows this: a QR carrying the deep link for this room.
+func qr_tex(text:String)->ImageTexture:
+	var mm=load("res://qr.gd").new().encode(text)
+	if mm.size()==0: return null
+	var n:int=mm.size(); var s:=5; var qz:=3
+	var img=Image.create((n+qz*2)*s,(n+qz*2)*s,false,Image.FORMAT_RGB8)
+	img.fill(Color(1,1,1))
+	for r in n:
+		for c in n:
+			if mm[r][c]==1: img.fill_rect(Rect2i((c+qz)*s,(r+qz)*s,s,s),Color(0,0,0))
+	return ImageTexture.create_from_image(img)
+
+func qr_link()->String: return "khayen://join?code="+my_code()
+
 func ips()->Array: return Array(IP.get_local_addresses()).filter(func(a): return a.count(".")==3 and (a.begins_with("192.168.") or a.begins_with("10.") or a.begins_with("172.")))
 
 func stop_net():

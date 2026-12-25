@@ -167,7 +167,15 @@ func lobby(solo:bool,guest:=false):
 	else:
 		if not guest:
 			var cd=m.net.my_code()
-			if cd!="": v.add_child(UI.lab("كود الغرفة:  %s"%cd,40,UI.BR))
+			if cd!="":
+				v.add_child(UI.lab("كود الغرفة:  %s"%cd,40,UI.BR))
+				# The QR only appears when the deep-link plugin is actually in the build, so a guest
+				# never scans a code that opens the app but cannot join. Short code works regardless.
+				var qr=null if not Engine.has_singleton("Deeplink") else m.net.qr_tex(m.net.qr_link())
+				if qr!=null:
+					var tr=TextureRect.new(); tr.texture=qr; tr.custom_minimum_size=Vector2(186,186); tr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; tr.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+					v.add_child(tr)
+					v.add_child(UI.lab("امسح الكود بكاميرا الموبايل — بيفتح اللعبة ويدخل الغرفة على نفس الواي فاي",16,Color(.78,.70,.58)))
 			var dg=UI.lab("\n".join(m.net.diag()),18,Color(.78,.70,.58),HORIZONTAL_ALIGNMENT_LEFT); dg.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; v.add_child(dg)
 		elif m.net.last_err!="": v.add_child(UI.lab("آخر مشكلة: "+m.net.last_err,18,Color(1,.6,.4),HORIZONTAL_ALIGNMENT_LEFT))
 		var sc=ScrollContainer.new(); sc.size_flags_vertical=Control.SIZE_EXPAND_FILL; v.add_child(sc); var g=VBoxContainer.new(); g.size_flags_horizontal=Control.SIZE_EXPAND_FILL; sc.add_child(g)
