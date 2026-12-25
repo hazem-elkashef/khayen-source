@@ -121,6 +121,12 @@ func demo():
 
 func menu():
 	mode="menu"; me=-1; sim=null; stop_net()
+	# A QR scan launches the app with khayen://join?code=XXXXX (needs the Deeplink plugin).
+	var dl_code = load("res://deeplink.gd").launch_code()
+	if dl_code != "":
+		load("res://deeplink.gd").clear()
+		m.net.join_code(dl_code)
+		return
 	if hudbox: hudbox.queue_free(); hudbox=null
 	if meeting and is_instance_valid(meeting): meeting.queue_free()
 	if task and is_instance_valid(task): task.queue_free()
