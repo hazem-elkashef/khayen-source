@@ -8,8 +8,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.godotengine.godot.Godot;
+import org.godotengine.godot.plugin.GodotPlugin;
 import org.godotengine.godot.plugin.UsedByGodot;
-import org.godotengine.plugin.v2.GodotPlugin;
+
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Hands the URL that launched the app to GDScript.
@@ -18,6 +21,9 @@ import org.godotengine.plugin.v2.GodotPlugin;
  * the intent data; GDScript asks this plugin for it and joins the room directly.
  *
  * Godot itself does not surface Android intent data, which is why this exists.
+ *
+ * Uses the v1 plugin API (org.godotengine.godot.plugin.GodotPlugin): the engine library shipped
+ * with Godot 4.4 has no org.godotengine.plugin.v2 package, so the v2 base class does not compile here.
  */
 public class DeeplinkPlugin extends GodotPlugin {
     private String lastUrl = "";
@@ -30,6 +36,13 @@ public class DeeplinkPlugin extends GodotPlugin {
     @Override
     public String getPluginName() {
         return "Deeplink";
+    }
+
+    /** Exposed through {@link UsedByGodot}; the v1 API still asks for this list. */
+    @NonNull
+    @Override
+    public List<String> getPluginMethods() {
+        return Collections.emptyList();
     }
 
     /** The URL the activity was launched with, or "" when it was launched normally. */
