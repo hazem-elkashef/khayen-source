@@ -4,9 +4,6 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-
 import org.godotengine.godot.Godot;
 import org.godotengine.godot.plugin.GodotPlugin;
 import org.godotengine.godot.plugin.UsedByGodot;
@@ -15,53 +12,50 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Hands the URL that launched the app to GDScript.
+ * Hands the URL that launched (or re-focused) the app to GDScript.
  *
  * The lobby shows a QR with khayen://join?code=XXXXX. Scanning it opens this app with that URL as
  * the intent data; GDScript asks this plugin for it and joins the room directly.
  *
- * Godot itself does not surface Android intent data, which is why this exists.
- *
- * Uses the v1 plugin API (org.godotengine.godot.plugin.GodotPlugin): the engine library shipped
- * with Godot 4.4 has no org.godotengine.plugin.v2 package, so the v2 base class does not compile here.
+ * Written against the Godot 4.4 plugin API (org.godotengine.godot.plugin.GodotPlugin, v1):
+ * there is no org.godotengine.plugin.v2 package in the 4.4 engine library. Method discovery is done
+ * by the engine scanning for @UsedByGodot, so getPluginMethods() stays empty on purpose.
  */
 public class DeeplinkPlugin extends GodotPlugin {
-    private String lastUrl = "";
+    // The URL we already handed to GDScript, so showing the menu again does not re-join the room.
+    private String consumedUrl = "";
 
     public DeeplinkPlugin(Godot godot) {
         super(godot);
     }
 
-    @NonNull
     @Override
     public String getPluginName() {
         return "Deeplink";
     }
 
-    /** Exposed through {@link UsedByGodot}; the v1 API still asks for this list. */
-    @NonNull
     @Override
     public List<String> getPluginMethods() {
+        // The engine discovers @UsedByGodot methods by reflection.
         return Collections.emptyList();
     }
 
-    /** The URL the activity was launched with, or "" when it was launched normally. */
+    /** The URL the activity was launched with, or "" when there is nothing new to handle. */
     @UsedByGodot
     public String getLaunchUrl() {
         String url = readIntent();
-        if (!url.isEmpty()) {
-            lastUrl = url;
+        if (url.isEmpty() || url.equals(consumedUrl)) {
+            return "";
         }
-        return lastUrl;
+        return url;
     }
 
-    /** Clears the stored URL so the same link is not handled twice. */
+    /** Marks the current URL as handled so the same link is not acted on twice. */
     @UsedByGodot
     public void clearLaunchUrl() {
-        lastUrl = "";
+        consumedUrl = readIntent();
     }
 
-    @Nullable
     private String readIntent() {
         Activity activity = getActivity();
         if (activity == null) {
