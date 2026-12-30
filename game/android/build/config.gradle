@@ -407,9 +407,8 @@ ext.shouldUseLegacyPackaging = { ->
         return true
     }
 
-    // Standalone APK: compress the native libraries. The gradle build stores them uncompressed
-    // (extractNativeLibs=false), which makes the APK ~165 MB; deflated they come to ~57 MB.
-    // The Play bundle (AAB) keeps Godot's default: uncompressed libs, smaller installs.
+    // Standalone APK: compress the native libraries (the gradle build stores them uncompressed,
+    // which makes the APK roughly twice its needed size). The AAB keeps Godot's default.
     // Checked before the export option, because Godot always passes -Pcompress_native_libraries.
     if (getExportFormat() == "apk") {
         return true

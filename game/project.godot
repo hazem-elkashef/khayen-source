@@ -11,7 +11,6 @@ config_version=5
 [application]
 
 config/name="مين الخاين؟"
-config/version="0.6"
 run/main_scene="res://main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.4", "GL Compatibility")
@@ -31,9 +30,8 @@ window/handheld/orientation=4
 
 texture={
 "compress/high_quality": false,
-"compress/mode": 0,
-"detect_3d/compress_to": 0,
-"mipmaps/generate": false
+"compress/mode": 2,
+"mipmaps/generate": true
 }
 
 [input_devices]

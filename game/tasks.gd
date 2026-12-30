@@ -4,11 +4,12 @@ extends Control
 signal done
 signal closed
 const BR=Color(.86,.60,.28); const INK=Color(.96,.88,.70); const GOOD=Color(.45,.80,.42); const BAD=Color(.86,.30,.20)
-var kind:=""; var t:=0.0; var v:={}; var o:=Vector2.ZERO; var hold:=false; var mp:=Vector2.ZERO; var fin:=-1.0; var f:Font; var hint:=""
+var kind:=""; var mech:=""; var t:=0.0; var v:={}; var o:=Vector2.ZERO; var hold:=false; var mp:=Vector2.ZERO; var fin:=-1.0; var f:Font; var hint:=""
 var rng:=RandomNumberGenerator.new()
+var _rt:=0.0
 func open(k:String,font:Font):
-	kind=k; f=font; set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter=MOUSE_FILTER_STOP; rng.randomize()
-	match k:
+	kind=k; mech={"barrels":"pump","tea":"lanterns","crates":"trays","anchor":"boiler","oil":"valveA","coal":"pump","bread":"lanterns","soup":"helm","sweep":"sail","chairs":"trays","locate":"compass","logbook":"trays","sacks":"fish","rope":"knot","beds":"trays","wash":"pump","lamp_oil":"pump","wick":"sail","netfix":"knot","hooks":"trays","flag":"boiler","washdeck":"pump","saw":"sail","nails":"boiler","plane":"helm","route":"sail","stars":"compass","ink":"lanterns","wheel":"helm","lookout":"compass","horn":"boiler"}.get(k,k); f=font; set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter=MOUSE_FILTER_STOP; rng.randomize()
+	match mech:
 		"boiler": v={"p":.1,"lo":.55,"n":0,"dir":1.0}; hint="دوس مطوّل، وسيب إيدك لما العقرب يدخل المنطقة الخضرا"
 		"knot":
 			var a=[]
@@ -34,7 +35,7 @@ func open(k:String,font:Font):
 			v={"s":[]}
 			for i in 6: v.s.append(rng.randf()<.4)
 		"compass": v={"a":rng.randf_range(1.5,4.5),"in":0.0,"la":null}
-	hint={"fish":"دوس شمال للسمك الأزرق، ويمين للسمك البني","sail":"مرّر صباعك على الغرز بالترتيب من الشمال","lanterns":"دوس مطوّل على كل فانوس، وسيبه عند الخط الأحمر","helm":"لفّ الدفة لحد ما السهم ييجي على العلامة، وثبّته","trays":"احفظ أماكن الكوبايات، وبعدين حطها مكانها","pump":"اسحب يد الطلمبة لفوق وتحت لحد ما المية تخلص","valveA":"لفّ المحبس في اتجاه الساعة لحد ما يقفل","valveB":"لفّ المحبس في اتجاه الساعة لحد ما يقفل","fuse":"ارفع كل المفاتيح عشان النور يرجع","compass":"لفّ البوصلة لحد ما الإبرة تبقى على الشمال، وثبّتها"}.get(k,hint)
+	hint={"barrels":"اسحب يد الطلمبة لفوق وتحت لحد ما البراميل تتملى","tea":"دوس مطوّل على كل براد، وسيبه عند الخط الأحمر","crates":"احفظ أماكن الصناديق، وبعدين رتّبها مكانها","anchor":"دوس مطوّل، وسيب إيدك لما العقرب يدخل المنطقة الخضرا","fish":"دوس شمال للسمك الأزرق، ويمين للسمك البني","sail":"مرّر صباعك على الغرز بالترتيب من الشمال","lanterns":"دوس مطوّل على كل فانوس، وسيبه عند الخط الأحمر","helm":"لفّ الدفة لحد ما السهم ييجي على العلامة، وثبّته","trays":"احفظ أماكن الكوبايات، وبعدين حطها مكانها","pump":"اسحب يد الطلمبة لفوق وتحت لحد ما المية تخلص","valveA":"لفّ المحبس في اتجاه الساعة لحد ما يقفل","valveB":"لفّ المحبس في اتجاه الساعة لحد ما يقفل","fuse":"ارفع كل المفاتيح عشان النور يرجع","compass":"لفّ البوصلة لحد ما الإبرة تبقى على الشمال، وثبّتها","oil":"لفّ المحبس في اتجاه الساعة لحد ما يقفل","coal":"اسحب يد الطلمبة لفوق وتحت لحد ما الفحم يتعبّى","bread":"دوس مطوّل على كل صاج، وسيبه عند الخط الأحمر","soup":"لفّ المعلقة لحد ما العلامة توصل، وثبّتها","sweep":"مرّر صباعك على الغرز بالترتيب من الشمال","chairs":"احفظ أماكن الكراسي، وبعدين حطها مكانها","locate":"لفّ البوصلة لحد ما الإبرة تبقى على الشمال، وثبّتها","logbook":"احفظ أماكن الصفحات، وبعدين رتّبها مكانها","sacks":"دوس شمال للشوال الأزرق، ويمين للشوال البني","rope":"اسحب العقد لحد ما مفيش حبل يعدّي فوق حبل","beds":"احفظ أماكن المخدات، وبعدين حطها مكانها","wash":"اسحب يد الطلمبة لفوق وتحت لحد ما الهدوم تتغسل","lamp_oil":"اسحب يد الطلمبة لفوق وتحت لحد ما الزيت يتملى","wick":"مرّر صباعك على الفتايل بالترتيب من الشمال","netfix":"اسحب العقد لحد ما مفيش حبل يعدّي فوق حبل","hooks":"احفظ أماكن السنارات، وبعدين حطها مكانها","flag":"دوس مطوّل، وسيب إيدك لما العقرب يدخل المنطقة الخضرا","washdeck":"اسحب يد الطلمبة لفوق وتحت لحد ما السطح يتغسل","saw":"مرّر صباعك على خط النشر بالترتيب من الشمال","nails":"دوس مطوّل، وسيب إيدك لما العقرب يدخل المنطقة الخضرا","plane":"لفّ الفارة لحد ما العلامة توصل، وثبّتها","route":"مرّر صباعك على الطريق بالترتيب من الشمال","stars":"لفّ المنظار لحد ما النجمة تبقى في النص، وثبّته","ink":"دوس مطوّل على كل دواية، وسيبها عند الخط الأحمر","wheel":"لفّ الدفة لحد ما السهم ييجي على العلامة، وثبّته","lookout":"لفّ المنظار لحد ما العلامة تبقى في النص، وثبّته","horn":"دوس مطوّل، وسيب إيدك لما العقرب يدخل المنطقة الخضرا"}.get(k,hint)
 	if k=="fuse" and not false in v.s: v.s[2]=false
 func title()->String: return D.TASK[kind][0] if D.TASK.has(kind) else {"valveA":"اقفل محبس الأمان الأول","valveB":"اقفل محبس الأمان التاني","fuse":"رجّع النور","compass":"صلّح البوصلة"}[kind]
 func win(): if fin<0: fin=.55
@@ -55,7 +56,7 @@ func _process(d):
 		fin-=d; queue_redraw()
 		if fin<0: set_process(false); done.emit()
 		return
-	match kind:
+	match mech:
 		"boiler": 
 			v.p=clampf(v.p+(d*.62 if hold else -d*.5),0,1)
 			if v.p>=1.0: v.p=0.0; hold=false
@@ -82,7 +83,8 @@ func _process(d):
 		v.x+=d*4.5
 		if v.x>=1.0: v.x=0.0; v.go=0; v.n+=1
 		if v.n>=v.q.size(): win()
-	queue_redraw()
+	_rt-=d
+	if _rt<=0.0: _rt=0.05; queue_redraw()
 func _gui_input(e):
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
 		mp=e.position-o; hold=e.pressed; accept_event()
@@ -92,7 +94,7 @@ func _gui_input(e):
 		mp=e.position-o
 		if hold and fin<0: drag()
 func press():
-	match kind:
+	match mech:
 		"knot": for i in 6: if v.a[i].distance_to(mp)<58: v.g=i
 		"fish":
 			if v.go==0 and v.n<v.q.size():
@@ -118,7 +120,7 @@ func press():
 		"sail": drag()
 func ok_l(i)->bool: return absf(v.l[i]-v.m[i])<=.07
 func release():
-	match kind:
+	match mech:
 		"boiler":
 			if v.p>=v.lo and v.p<=v.lo+.17: v.n+=1; v.lo=rng.randf_range(.35,.75); v.p=.05
 			if v.n>=3: win()
@@ -130,7 +132,7 @@ func release():
 			if ok_l(0) and ok_l(1) and ok_l(2): win()
 		"sail": if v.k<v.p.size(): v.k=maxi(0,v.k-1)
 func drag():
-	match kind:
+	match mech:
 		"knot": if v.g>=0: v.a[v.g]=mp.clamp(Vector2(50,60),Vector2(850,470))
 		"sail":
 			if v.k<v.p.size() and mp.distance_to(v.p[v.k])<46: v.k+=1
@@ -155,7 +157,7 @@ func box(r,c,b=BR,w=3.0):
 func _draw():
 	draw_rect(Rect2(Vector2.ZERO,size),Color(0,0,0,.55)); draw_set_transform(o); box(Rect2(-8,-54,916,586),Color(.105,.062,.036),BR,5)
 	tx(Vector2(0,2),title(),30,BR); box(Rect2(836,-46,60,60),Color(.35,.10,.06)); draw_line(Vector2(853,-29),Vector2(879,-3),INK,6,true); draw_line(Vector2(879,-29),Vector2(853,-3),INK,6,true)
-	match kind:
+	match mech:
 		"boiler":
 			var c=Vector2(450,290); disc(c,185,Color(.90,.86,.74),BR,16); var a0=PI*.8; var sp=PI*1.4
 			draw_arc(c,150,a0,a0+sp,64,Color(.35,.30,.26),12,true); draw_arc(c,150,a0+sp*v.lo,a0+sp*(v.lo+.17),24,GOOD,26,true); draw_arc(c,150,a0+sp*.94,a0+sp,12,BAD,26,true)
@@ -206,7 +208,7 @@ func _draw():
 			for i in 16: var q=Vector2.from_angle(i*TAU/16-PI/2); draw_line(c+q*(150 if i%4 else 134),c+q*172,INK,4 if i%4 else 8,true)
 			draw_string(f,c+Vector2(-60,-104),"شمال",HORIZONTAL_ALIGNMENT_CENTER,120,26,GOOD); var n=Vector2.from_angle(v.a-PI/2); var s=n.orthogonal()*17; draw_colored_polygon(PackedVector2Array([c+n*122,c+s,c-s]),BAD); draw_colored_polygon(PackedVector2Array([c-n*122,c+s,c-s]),Color(.8,.8,.78)); disc(c,13,BR)
 	tx(Vector2(0,518),hint,21,Color(.86,.76,.58))
-	if fin>=0: draw_rect(Rect2(-4,190,908,130),Color(.05,.10,.05,.93)); tx(Vector2(0,274),"تمام! ✓".replace(" ✓",""),46,GOOD)
+	if fin>=0: draw_rect(Rect2(-4,190,908,130),Color(.05,.10,.05,.93)); tx(Vector2(0,274),"تمام!",46,GOOD)
 	draw_set_transform(Vector2.ZERO)
 func fish(p,s,k):
 	var c=Color(.20,.42,.58) if k==0 else Color(.62,.36,.16); var a=PackedVector2Array()

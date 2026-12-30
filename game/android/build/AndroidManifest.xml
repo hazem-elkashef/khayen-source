@@ -38,11 +38,6 @@
             android:name="org.godotengine.rendering.method"
             android:value="${godotRenderingMethod}"/>
 
-        <!-- QR join: hands the khayen://join?code=XXXXX launch URL to GDScript -->
-        <meta-data
-            android:name="org.godotengine.plugin.v1.Deeplink"
-            android:value="com.hazemelkashef.khayen.DeeplinkPlugin" />
-
         <activity
             android:name=".GodotApp"
             android:label="@string/godot_project_name_string"
