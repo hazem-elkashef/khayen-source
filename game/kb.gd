@@ -1,8 +1,10 @@
 class_name KB
 extends PanelContainer
-# Full in-game keyboard (Arabic + English) for every text field in the game.
-# The iPad OS keyboard never appears for Godot web text fields, so no field
-# may depend on it: UI.edit() attaches this keyboard to every LineEdit.
+# Drawn keyboard (Arabic + English) for the WEB build only.
+# In a browser the device keyboard never appears for Godot text fields, so the
+# web build needs one of its own. On Android (and desktop) the platform keyboard
+# is the right one: this widget is never created and the field keeps the real
+# keyboard, so nothing of ours can surface there.
 static var inst: KB
 var target: LineEdit
 var lang := "ar"
@@ -25,12 +27,19 @@ const EN_ROWS := [
 ]
 const NUMS := ["1","2","3","4","5","6","7","8","9","0"]
 
+# True only where the platform has no keyboard of its own to give us.
+static func ours() -> bool:
+	return OS.has_feature("web")
+
 static func attach(e: LineEdit) -> void:
+	if not ours():
+		e.virtual_keyboard_enabled = true
+		return
 	e.virtual_keyboard_enabled = false
 	e.focus_entered.connect(func() -> void: show_for(e))
 
 static func show_for(e: LineEdit) -> void:
-	if not is_instance_valid(e):
+	if not ours() or not is_instance_valid(e):
 		return
 	if inst == null or not is_instance_valid(inst):
 		inst = KB.new()
@@ -41,6 +50,11 @@ static func show_for(e: LineEdit) -> void:
 	inst.open(e)
 
 static func hide_kb() -> void:
+	if not ours():
+		if inst != null and is_instance_valid(inst):
+			inst.queue_free()
+			inst = null
+		return
 	if inst != null and is_instance_valid(inst):
 		inst.close()
 
