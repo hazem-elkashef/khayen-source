@@ -55,7 +55,7 @@ func menu():
 	if hostip!="": var jb=UI.btn("ادخل غرفة صاحبك",func(): join_queue=[]; join(hostip),0,84,31); jb.add_theme_stylebox_override("normal",UI.st(Color(.12,.30,.30))); v.add_child(jb)
 	v.add_child(UI.btn("العب ضد الكمبيوتر",func(): lob=[]; lobby(true),0,72,28)); 
 	if not OS.has_feature("web"): v.add_child(UI.btn("افتح غرفة على الواي فاي",func(): host(),0,66))
-	v.add_child(UI.btn("ادخل غرفة",func(): finder(),0,66)); v.add_child(UI.btn("شكل البحّار",func(): wardrobe(),0,62))
+	v.add_child(UI.btn("ادخل غرفة",func(): finder(),0,66)); v.add_child(UI.btn("غرفة (تجربة)",func(): lob=[]; lobby(false),0,60,20)); v.add_child(UI.btn("شكل البحّار",func(): wardrobe(),0,62))
 	var h=HBoxContainer.new(); h.add_theme_constant_override("separation",11); v.add_child(h)
 	for q in [["طريقة اللعب",func(): howto()],["الرسومات: "+["متوسطة","خفيفة","عالية"][gfx],func(): gfx=(gfx+1)%3; quality(); store(); menu()]]: var b=UI.btn(q[0],q[1],0,60,21); b.size_flags_horizontal=Control.SIZE_EXPAND_FILL; h.add_child(b)
 func howto():
@@ -95,12 +95,8 @@ func set_diff(level:int):
 	push_lobby()
 	lobby(true)
 func lobby(solo:bool,guest:=false):
-	mode="lobby"; view.cam.fov=34; var r=screen(UI.root(.45)); var narrow=get_viewport().get_visible_rect().size.x<1400; var h:BoxContainer=VBoxContainer.new() if narrow else HBoxContainer.new(); UI.full(h); h.offset_left=40; h.offset_right=-40; h.offset_top=22; h.offset_bottom=-22; h.add_theme_constant_override("separation",18); r.add_child(h)
-	var a=PanelContainer.new(); a.custom_minimum_size.x=470
-	if narrow:
-		a.custom_minimum_size.x=0
-		a.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	h.add_child(a); var v=VBoxContainer.new(); v.add_theme_constant_override("separation",9); a.add_child(v); v.add_child(UI.lab("لعبة ضد الكمبيوتر" if solo else "غرفة الواي فاي",32,UI.BR))
+	mode="lobby"; view.cam.fov=34; var r=screen(UI.root(.45)); var h=UI.full(HBoxContainer.new()); h.offset_left=40; h.offset_right=-40; h.offset_top=22; h.offset_bottom=-22; h.add_theme_constant_override("separation",18); r.add_child(h)
+	var a=PanelContainer.new(); a.custom_minimum_size.x=470; h.add_child(a); var v=VBoxContainer.new(); v.add_theme_constant_override("separation",9); a.add_child(v); v.add_child(UI.lab("لعبة ضد الكمبيوتر" if solo else "غرفة الواي فاي",32,UI.BR))
 	if solo:
 		v.add_child(UI.lab("اختار الإعدادات وابدأ.\nالكمبيوتر هيكمّل باقي الطاقم.",22)); var o=HBoxContainer.new(); o.add_theme_constant_override("separation",8); v.add_child(UI.lab("تحب تبقى إيه؟",22)); v.add_child(o)
 		for q in [["بالحظ",-1],["خاين",0],["من الطاقم",-2]]:
@@ -138,10 +134,7 @@ func lobby(solo:bool,guest:=false):
 	if guest: v.add_child(UI.lab("مستنيين صاحب الغرفة يبدأ...",24))
 	else: v.add_child(UI.btn("ابدأ اللعب",func(): store(); start_match(),0,78,32))
 	v.add_child(UI.btn("رجوع",func(): store(); menu(),0,58))
-	var b2=PanelContainer.new(); b2.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	if narrow:
-		b2.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	h.add_child(b2); var w=VBoxContainer.new(); b2.add_child(w); w.add_child(UI.lab("إعدادات الماتش",28,UI.BR)); var s2=ScrollContainer.new(); s2.size_flags_vertical=Control.SIZE_EXPAND_FILL; w.add_child(s2); var g2=GridContainer.new(); g2.columns=1; g2.size_flags_horizontal=Control.SIZE_EXPAND_FILL; g2.add_theme_constant_override("v_separation",6); s2.add_child(g2)
+	var b2=PanelContainer.new(); b2.size_flags_horizontal=Control.SIZE_EXPAND_FILL; h.add_child(b2); var w=VBoxContainer.new(); b2.add_child(w); w.add_child(UI.lab("إعدادات الماتش",28,UI.BR)); var s2=ScrollContainer.new(); s2.size_flags_vertical=Control.SIZE_EXPAND_FILL; w.add_child(s2); var g2=GridContainer.new(); g2.columns=1; g2.size_flags_horizontal=Control.SIZE_EXPAND_FILL; g2.add_theme_constant_override("v_separation",6); s2.add_child(g2)
 	for s in D.SET:
 		if s[0].begins_with("h:"):
 			var hd=UI.lab(s[1],25,UI.BR,HORIZONTAL_ALIGNMENT_LEFT); hd.custom_minimum_size.y=44; g2.add_child(hd); continue
