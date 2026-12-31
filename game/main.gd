@@ -55,7 +55,7 @@ func menu():
 	if hostip!="": var jb=UI.btn("ادخل غرفة صاحبك",func(): join_queue=[]; join(hostip),0,84,31); jb.add_theme_stylebox_override("normal",UI.st(Color(.12,.30,.30))); v.add_child(jb)
 	v.add_child(UI.btn("العب ضد الكمبيوتر",func(): lob=[]; lobby(true),0,72,28)); 
 	if not OS.has_feature("web"): v.add_child(UI.btn("افتح غرفة على الواي فاي",func(): host(),0,66))
-	v.add_child(UI.btn("ادخل غرفة",func(): finder(),0,66)); v.add_child(UI.btn("غرفة (تجربة)",func(): lob=[]; lobby(false),0,60,20)); v.add_child(UI.btn("شكل البحّار",func(): wardrobe(),0,62))
+	v.add_child(UI.btn("ادخل غرفة",func(): finder(),0,66)); v.add_child(UI.btn("شكل البحّار",func(): wardrobe(),0,62))
 	var h=HBoxContainer.new(); h.add_theme_constant_override("separation",11); v.add_child(h)
 	for q in [["طريقة اللعب",func(): howto()],["الرسومات: "+["متوسطة","خفيفة","عالية"][gfx],func(): gfx=(gfx+1)%3; quality(); store(); menu()]]: var b=UI.btn(q[0],q[1],0,60,21); b.size_flags_horizontal=Control.SIZE_EXPAND_FILL; h.add_child(b)
 func howto():
