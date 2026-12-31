@@ -130,11 +130,26 @@ jobs:
           fi
           sha256sum "$RUNNER_TEMP/khayen.apk" "$RUNNER_TEMP/khayen.aab" | tee "$RUNNER_TEMP/sha256.txt"
 
+      - name: Export Web (browser build)
+        id: web
+        continue-on-error: true
+        run: |
+          cd game
+          mkdir -p "$GITHUB_WORKSPACE/out/web"
+          godot --headless --path . --export-release "Web" "$GITHUB_WORKSPACE/out/web/index.html"
+          ls -l "$GITHUB_WORKSPACE/out/web"
+
       - name: Collect outputs
         run: |
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp "$RUNNER_TEMP/khayen.apk" "$RUNNER_TEMP/khayen.aab" "$RUNNER_TEMP/sha256.txt" "$GITHUB_WORKSPACE/out/"
           ls -l "$GITHUB_WORKSPACE/out"
+          if [ -f "$GITHUB_WORKSPACE/out/web/index.html" ]; then
+            echo "web build: $(ls -l "$GITHUB_WORKSPACE/out/web" | wc -l) files in out/web"
+            ls -l "$GITHUB_WORKSPACE/out/web"
+          else
+            echo "::warning::no web build in out/web - the Web export step did not produce index.html (see its log above)"
+          fi
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
