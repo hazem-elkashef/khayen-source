@@ -84,6 +84,12 @@ func colour_btn(i)->Button:
 	for k in ["normal","hover","pressed"]: b.add_theme_stylebox_override(k,UI.st(D.COL[i][1].linear_to_srgb(),UI.BR,3))
 	return b
 func val(s)->String: var x=cfg[s[0]]; return s[6][int(x)] if s[6] is Array else ("%s%s"%[str(x) if fmod(float(x),1.0)!=0 else str(int(x)),s[6]])
+func set_diff(level:int):
+	cfg["d_lvl"]=level
+	var p=D.diff_preset(level)
+	for k in p: cfg[k]=p[k]
+	push_lobby()
+	lobby(true)
 func lobby(solo:bool,guest:=false):
 	mode="lobby"; view.cam.fov=34; var r=screen(UI.root(.45)); var h=UI.full(HBoxContainer.new()); h.offset_left=40; h.offset_right=-40; h.offset_top=22; h.offset_bottom=-22; h.add_theme_constant_override("separation",18); r.add_child(h)
 	var a=PanelContainer.new(); a.custom_minimum_size.x=470; h.add_child(a); var v=VBoxContainer.new(); v.add_theme_constant_override("separation",9); a.add_child(v); v.add_child(UI.lab("لعبة ضد الكمبيوتر" if solo else "غرفة الواي فاي",32,UI.BR))
@@ -93,6 +99,11 @@ func lobby(solo:bool,guest:=false):
 			var b=UI.btn(q[0],func(): force_imp=q[1]; lobby(true),0,58,21); b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			if force_imp==q[1]: b.add_theme_stylebox_override("normal",UI.st(Color(.50,.30,.12)))
 			o.add_child(b)
+		v.add_child(UI.lab("مستوى الصعوبة",22)); var dl=HBoxContainer.new(); dl.add_theme_constant_override("separation",8); v.add_child(dl)
+		for q in D.DIFFS:
+			var db=UI.btn(q[0],func(): set_diff(q[1]),0,58,21); db.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			if int(cfg.get("d_lvl",1))==q[1]: db.add_theme_stylebox_override("normal",UI.st(Color(.50,.30,.12)))
+			dl.add_child(db)
 	else:
 		if not guest:
 			var myips=ips(); var bip=""

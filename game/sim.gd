@@ -333,13 +333,13 @@ func bot_say(i):
 	if p.brain.has("saw") and P[p.brain.saw[0]].alive: var j=p.brain.saw[0]; say(i,{"k":"saw","j":j,"t":("شفت %s بعيني بيكتّف حد!" if p.brain.saw[1]=="kill" else "شفت %s نازل في ممر سري!")%P[j].name}); return
 	if i==ctx.by and ctx.body!=null and not ctx.has("told%d"%i): ctx["told%d"%i]=1; say(i,{"k":"","t":"لقيت %s متكتّف في %s"%[P[ctx.body.who].name,D.ROOM[ctx.where]]}); return
 	if p.imp:
-		if rng.randf()<.45 and not crew.is_empty(): var j=pick(crew); say(i,{"k":"sus","j":j}); return
+		if rng.randf()<float(cfg.get("ai_lie",.45)) and not crew.is_empty(): var j=pick(crew); say(i,{"k":"sus","j":j}); return
 		say(i,{"k":"","t":pick(["أنا كنت في %s ومشفتش حاجة"%D.ROOM[pick(D.ROOM.keys())],"مين كان قريب من هناك؟","أنا كنت بخلّص مهامي","محدش يستعجل في التصويت"])}); return
 	if ctx.body!=null:
 		for j in others:
 			var s=p.seen.get(j); if s!=null and s[0]==ctx.where and t-s[1]<40 and j!=ctx.by and rng.randf()<.8: p.sus[j]+=16; say(i,{"k":"sus","j":j}); m.cast("said",{"i":i,"t":"%s كان في %s من شوية"%[P[j].name,D.ROOM[s[0]]],"ghost":false}); return
 	var top=-1; for j in others: if top<0 or p.sus[j]>p.sus[top]: top=j
-	if top>=0 and p.sus[top]>42 and rng.randf()<.7: say(i,{"k":"sus","j":top}); return
+	if top>=0 and p.sus[top]>float(cfg.get("ai_thr",42)) and rng.randf()<float(cfg.get("ai_acc",.7)): say(i,{"k":"sus","j":top}); return
 	for j in others:
 		var s=p.seen.get(j); if s!=null and t-s[1]<14 and rng.randf()<.35: say(i,{"k":"ok" if s[2]>4.0 else "","j":j,"t":"كنت مع %s في %s"%[P[j].name,D.ROOM[s[0]]]}); return
 	say(i,{"k":"","t":pick(["كنت في %s لوحدي"%Ship.room_name(p.pos),"مشفتش حد","مش متأكد، ممكن نعدّي","حد شاف حاجة؟","أنا كنت بعمل مهمة"])})
@@ -356,7 +356,7 @@ func bot_vote(i)->int:
 		if s>bs: bs=s; best=j
 	if p.role=="rayyes" and bs>80: act(i,"double")
 	if p.role=="sheikh" and bs<20 and votes.size()>2 and rng.randf()<.12: act(i,"delay")
-	return best if bs>(56 if not p.imp else 26) else -1
+	return best if bs>(float(cfg.get("ai_vote",56)) if not p.imp else 26) else -1
 # ---------------- computer players
 func go(b,to): b.path=Ship.path(ctx_p.pos,to); b.k=1; b.to=to
 var ctx_p
@@ -438,8 +438,8 @@ func look(i):
 		if not b.has("tobell"): b.tobell=true; b.wait=0.0; b.erase("job"); go(b,Ship.st["bell"][0])
 func imp_think(i,b,sense):
 	var p=P[i]; if not sense: return
-	if not hs() and sab=="" and sabcd<=0 and rng.randf()<.02: act(i,"sab",pick(["light","light","comp","boil"]))
-	if not hs() and doorlocks.size()<int(cfg.get("door_n",4)) and rng.randf()<.008:
+	if not hs() and sab=="" and sabcd<=0 and rng.randf()<.02*float(cfg.get("ai_sab",1.0)): act(i,"sab",pick(["light","light","comp","boil"]))
+	if not hs() and doorlocks.size()<int(cfg.get("door_n",4)) and rng.randf()<.008*float(cfg.get("ai_sab",1.0)):
 		var prey=alive(false)
 		if not prey.is_empty(): act(i,"sab",["doors",Ship.room(pick(prey).pos)])
 	if p.kcd>0: return
@@ -454,7 +454,7 @@ func imp_think(i,b,sense):
 		bd=e; best=j
 	if best<0: b.erase("hunt"); return
 	if not hs() and not b.has("hunt"): # think before following someone, like a person would
-		b.nerve=b.get("nerve",rng.randf_range(0.0,8.0))-.2
+		b.nerve=b.get("nerve",rng.randf_range(0.0,8.0))-.2*float(cfg.get("ai_kill",1.0))
 		if b.nerve>0: return
 		b.erase("nerve")
 	b.hunt=best; b.wait=0.0

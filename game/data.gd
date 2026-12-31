@@ -72,11 +72,19 @@ const NAMES=["شحتة","بهيّة","عوضين","زينات","حمّودة","�
 const NET=[[0,1,6,5],[2,7,10,9],[3,8,11,4]]
 const WORDS=["خلّي بالك","ده بريء","متثقش فيه","بصّ في الممرات","المخزن","المطبخ","الماكينات","السطح","الكباين","الشباك","الفوانيس","صالة الشراع","ورشة النجار","أوضة الخرائط","أوضة الدفة"]
 const PORT=47810
+const DIFFS=[["سهل",0],["متوسط",1],["صعب",2]]
+static func diff_preset(level:int)->Dictionary:
+	match level:
+		0: return {"count":6,"kcd":30.0,"kdist":1,"visC":1.25,"visI":1.5,"tasks":5,"meets":2,"mcd":20.0,"disc":20.0,"vote":60.0,"ai_lie":.2,"ai_acc":.35,"ai_thr":55.0,"ai_vote":70.0,"ai_sab":.5,"ai_kill":.6}
+		2: return {"count":10,"kcd":12.0,"kdist":2,"visC":.75,"visI":1.75,"tasks":8,"meets":1,"mcd":10.0,"disc":12.0,"vote":35.0,"ai_lie":.7,"ai_acc":.95,"ai_thr":32.0,"ai_vote":40.0,"ai_sab":1.6,"ai_kill":1.5}
+		_: return {"count":8,"kcd":20.0,"kdist":1,"visC":1.0,"visI":1.5,"tasks":6,"meets":1,"mcd":15.0,"disc":15.0,"vote":45.0,"ai_lie":.45,"ai_acc":.7,"ai_thr":42.0,"ai_vote":56.0,"ai_sab":1.0,"ai_kill":1.0}
 static func defaults()->Dictionary:
 	var c={}
 	for s in SET:
 		if s[0].begins_with("h:"): continue
 		c[s[0]]=s[5]
+	c["d_lvl"]=1
+	for k in diff_preset(1): c[k]=diff_preset(1)[k]
 	return c
 # Room code: 5 digits encoding the last two octets of the host LAN address
 # (third*256+fourth). The joiner rebuilds candidate addresses from its own
