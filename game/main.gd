@@ -84,6 +84,10 @@ func colour_btn(i)->Button:
 	for k in ["normal","hover","pressed"]: b.add_theme_stylebox_override(k,UI.st(D.COL[i][1].linear_to_srgb(),UI.BR,3))
 	return b
 func val(s)->String: var x=cfg[s[0]]; return s[6][int(x)] if s[6] is Array else ("%s%s"%[str(x) if fmod(float(x),1.0)!=0 else str(int(x)),s[6]])
+func set_mode(mv:int):
+	cfg["mode"]=mv
+	push_lobby()
+	lobby(false)
 func set_diff(level:int):
 	cfg["d_lvl"]=level
 	var p=D.diff_preset(level)
@@ -91,8 +95,12 @@ func set_diff(level:int):
 	push_lobby()
 	lobby(true)
 func lobby(solo:bool,guest:=false):
-	mode="lobby"; view.cam.fov=34; var r=screen(UI.root(.45)); var h=UI.full(HBoxContainer.new()); h.offset_left=40; h.offset_right=-40; h.offset_top=22; h.offset_bottom=-22; h.add_theme_constant_override("separation",18); r.add_child(h)
-	var a=PanelContainer.new(); a.custom_minimum_size.x=470; h.add_child(a); var v=VBoxContainer.new(); v.add_theme_constant_override("separation",9); a.add_child(v); v.add_child(UI.lab("لعبة ضد الكمبيوتر" if solo else "غرفة الواي فاي",32,UI.BR))
+	mode="lobby"; view.cam.fov=34; var r=screen(UI.root(.45)); var narrow=get_viewport().get_visible_rect().size.x<1400; var h:BoxContainer=VBoxContainer.new() if narrow else HBoxContainer.new(); UI.full(h); h.offset_left=40; h.offset_right=-40; h.offset_top=22; h.offset_bottom=-22; h.add_theme_constant_override("separation",18); r.add_child(h)
+	var a=PanelContainer.new(); a.custom_minimum_size.x=470
+	if narrow:
+		a.custom_minimum_size.x=0
+		a.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	h.add_child(a); var v=VBoxContainer.new(); v.add_theme_constant_override("separation",9); a.add_child(v); v.add_child(UI.lab("لعبة ضد الكمبيوتر" if solo else "غرفة الواي فاي",32,UI.BR))
 	if solo:
 		v.add_child(UI.lab("اختار الإعدادات وابدأ.\nالكمبيوتر هيكمّل باقي الطاقم.",22)); var o=HBoxContainer.new(); o.add_theme_constant_override("separation",8); v.add_child(UI.lab("تحب تبقى إيه؟",22)); v.add_child(o)
 		for q in [["بالحظ",-1],["خاين",0],["من الطاقم",-2]]:
@@ -116,6 +124,12 @@ func lobby(solo:bool,guest:=false):
 				v.add_child(UI.lab("اللي معاه اللعبة: يكتب الرقم في «ادخل غرفة».\nاللي مش معاه: يصوّر المربع بالكاميرا، أو يفتح في المتصفح\nhttp://%s:%d"%[bip,WebShare.PORT] if web else "اللي هيدخل يكتب الرقم ده في «ادخل غرفة»\nالعنوان: "+bip,17,Color(.8,.7,.5)))
 			else:
 				v.add_child(UI.lab("مش لاقي عنوان على الواي فاي، اتأكد إنك متصل بنفس الشبكة",20,Color(1,.6,.4)))
+		if not guest:
+			v.add_child(UI.lab("وضع اللعب",22)); var md=HBoxContainer.new(); md.add_theme_constant_override("separation",8); v.add_child(md)
+			for q in [["عادي",0],["استغماية",1]]:
+				var mb=UI.btn(q[0],func(): set_mode(q[1]),0,58,21); mb.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+				if int(cfg.mode)==q[1]: mb.add_theme_stylebox_override("normal",UI.st(Color(.50,.30,.12)))
+				md.add_child(mb)
 		var sc=ScrollContainer.new(); sc.size_flags_vertical=Control.SIZE_EXPAND_FILL; v.add_child(sc); var g=VBoxContainer.new(); g.size_flags_horizontal=Control.SIZE_EXPAND_FILL; sc.add_child(g)
 		for q in lob: g.add_child(UI.lab(""+q.name,25,D.COL[q.look[0]][1].linear_to_srgb().lightened(.35),HORIZONTAL_ALIGNMENT_LEFT))
 	var sp=Control.new()
@@ -124,7 +138,10 @@ func lobby(solo:bool,guest:=false):
 	if guest: v.add_child(UI.lab("مستنيين صاحب الغرفة يبدأ...",24))
 	else: v.add_child(UI.btn("ابدأ اللعب",func(): store(); start_match(),0,78,32))
 	v.add_child(UI.btn("رجوع",func(): store(); menu(),0,58))
-	var b2=PanelContainer.new(); b2.size_flags_horizontal=Control.SIZE_EXPAND_FILL; h.add_child(b2); var w=VBoxContainer.new(); b2.add_child(w); w.add_child(UI.lab("إعدادات الماتش",28,UI.BR)); var s2=ScrollContainer.new(); s2.size_flags_vertical=Control.SIZE_EXPAND_FILL; w.add_child(s2); var g2=GridContainer.new(); g2.columns=1; g2.size_flags_horizontal=Control.SIZE_EXPAND_FILL; g2.add_theme_constant_override("v_separation",6); s2.add_child(g2)
+	var b2=PanelContainer.new(); b2.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if narrow:
+		b2.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	h.add_child(b2); var w=VBoxContainer.new(); b2.add_child(w); w.add_child(UI.lab("إعدادات الماتش",28,UI.BR)); var s2=ScrollContainer.new(); s2.size_flags_vertical=Control.SIZE_EXPAND_FILL; w.add_child(s2); var g2=GridContainer.new(); g2.columns=1; g2.size_flags_horizontal=Control.SIZE_EXPAND_FILL; g2.add_theme_constant_override("v_separation",6); s2.add_child(g2)
 	for s in D.SET:
 		if s[0].begins_with("h:"):
 			var hd=UI.lab(s[1],25,UI.BR,HORIZONTAL_ALIGNMENT_LEFT); hd.custom_minimum_size.y=44; g2.add_child(hd); continue
